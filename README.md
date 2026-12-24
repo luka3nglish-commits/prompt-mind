@@ -1,53 +1,50 @@
 # Prompt Mind
 
-**Type what you want. Claude asks a few quick questions, then writes one full, detailed prompt for the AI you picked.**
+**Type a rough idea. Get one full prompt to paste into your AI.** It works for words, pictures and video.
 
-Use it here: **https://luka3nglish-commits.github.io/prompt-mind/**
+![Prompt Mind](share.png)
 
-It works for writing, pictures and video, and builds prompts for ChatGPT, Claude, Gemini and Grok. Claude fills in what an expert would add and makes sensible guesses about the rest. It then asks you about its riskiest guesses, up to 10 questions per prompt. Answer the ones you care about, tap **Update the prompt**, and copy the result into your AI.
+There are two ways to use it, and both are free to open.
 
-For pictures and videos of yourself, you can add your own photo so Claude can see it while it writes. You still upload the photo to your image or video AI as normal.
+| | Website | Inside Claude |
+|---|---|---|
+| Open it | **https://luka3nglish-commits.github.io/prompt-mind/** | **[Prompt Mind in Claude](https://claude.ai/artifact/VN2tEZjDHP5iYHaETmcDq4)** |
+| You need | Any chat AI, such as ChatGPT, Gemini or Grok | A Claude account. It has only been tried on a paid plan so far. |
+| What it does | Makes one message. Paste it into your chat AI, answer up to 3 questions, and that AI writes your prompt. | Looks up how your AI works right now, writes the prompt, checks it, fixes it, and asks a few quick questions. |
 
-## What you need
+To use the Claude version, open it, tap the page's title and choose **Duplicate**. Your own copy runs on your own Claude plan and counts towards its limits. Copies do not get later updates.
 
-An Anthropic API key. Prompt Mind runs entirely in your browser and has no server of its own, so it uses your key to talk to Claude.
+## Your privacy
 
-1. Sign in or sign up at the [Claude Console](https://platform.claude.com) (this is separate from a claude.ai chat account).
-2. Add some credit under **Billing**. Some claude.ai plans include monthly API credits you can claim; see Anthropic's help pages.
-3. Make a key under **API keys** and paste it into Prompt Mind once.
+- The website has no tracking, and nothing behind it that collects what you type. That stays in your browser until you copy the message and paste it somewhere yourself.
+- The only other thing it loads is its fonts, from Google Fonts. The page's security policy blocks everything else.
+- Your earlier messages are saved in your own browser. **Remove** deletes one.
 
-Each build or update is billed to your Anthropic account at [Anthropic's normal API prices](https://www.anthropic.com/pricing). In the Claude box you can switch between Claude Opus 5.5 (the default and best prompts), Sonnet 5.5 (faster and cheaper) and Haiku 5.5 (fastest and cheapest).
+## The older version
 
-## Your key and your privacy
+The first Prompt Mind, which writes prompts with your own Anthropic API key, is still at **https://luka3nglish-commits.github.io/prompt-mind/old/**. It works differently: what you type there goes, with your key, straight to Anthropic. If you saved a key there, it is still in your browser. **Remove key** on that page deletes it.
 
-- Your key is kept only in your own browser. If you untick **Remember it on this device**, it lasts only until you close the tab. **Remove key** deletes it.
-- Your key, your answers and any photo go straight from your browser to Anthropic's API (`api.anthropic.com`) and nowhere else. The page's security policy blocks it from contacting any other server. The only other request it makes is for its fonts.
-- Your answers are saved in your browser so they are still there next time. Nothing is saved anywhere else.
-- Anyone who can use your browser can use your key, so don't remember it on a shared computer. You can set a monthly spend limit for your key in the Claude Console.
+## Change it yourself
 
-## Run it yourself
-
-It is a static site. Download or clone this repository and serve the folder with any web server, for example:
+It is a static site with no libraries to install. Edit the files in `src/`, then run:
 
 ```
-npx serve .
+npm run build   # joins src/ into index.html, and into out/claude-page.html for the Claude version
 ```
 
-To change the Claude connection in `src/mind.js`:
+- `src/page.html` is the page, its styles and how it behaves.
+- `src/prompts.js` is everything it says to an AI.
+- `src/drop.js` draws the drop of liquid chrome. `src/drop-stills.css` holds still pictures of it for slower devices.
+- `old/` is the older version. `npm run build:old` rebuilds its Claude connection.
+
+Do not edit `index.html` by hand. Its security policy lists a fingerprint of each script, and the build works them out.
+
+To run the tests you need Google Chrome. They use no key and no money, and send nothing to any AI:
 
 ```
 npm install
-npm run build   # bundles src/mind.js into mind.js
-npm test        # runs the page in Chrome against a stand-in API (no key or money needed)
+npm test
 ```
-
-The tests need Google Chrome. Set `CHROME` to its path if it is not found.
-
-## How it is built
-
-- `index.html` is the page and its styles.
-- `app.js` asks the questions, builds the instructions for Claude and shows the prompt.
-- `src/mind.js` connects to Claude with the official [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript), streams the reply, sends photos and explains errors in plain words. `mind.js` is its built bundle.
 
 ## Licence
 

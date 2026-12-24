@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Mind</title>
+<meta name="description" content="Type what you want, answer a few quick questions, and get one full, detailed prompt for ChatGPT, Claude, Gemini or Grok. Free and open source; uses your own Anthropic API key.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://api.anthropic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07130d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mute:light-dark(#525866,#9db3a6);--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d3e3da,#22402f);--green:light-dark(#00a862,#1fc47c);--band:light-dark(#00a862,#0b4a2e);--bink:light-dark(#0b0b10,#e6fff2);--fld:light-dark(#ffffff,#0a1a12);--hd:'Space Grotesk',system-ui,sans-serif;--tx:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--tx);overflow-x:clip}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:22px max(4vw,16px) 6px;max-width:1320px;margin:0 auto}
+h1{font:500 clamp(34px,5vw,50px)/1.05 var(--hd);margin:0;letter-spacing:-.01em}
+.sub{margin:8px 0 0;color:var(--mute);max-width:64ch}
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:14px max(4vw,16px) 48px;max-width:1320px;margin:0 auto}
+.side{display:contents}
+/* below 980px the script places .mind before #form, so tab order matches what you see */
+@media(min-width:980px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;grid-column:2;grid-row:1;padding-bottom:8px}#form{grid-column:1;grid-row:1}}
+.lab{display:flex;align-items:center;gap:10px;font:500 18px/1.3 var(--hd);margin:0 0 10px}
+.lab.sm{font-size:16px;margin:0 0 8px}
+.sec{margin:0 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit}
+.chip{min-height:44px;padding:8px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--fld);color:var(--ink);font:500 15px/1.2 var(--tx);cursor:pointer}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,#out:focus-visible,summary:focus-visible{outline:3px solid light-dark(#007a47,var(--green));outline-offset:2px}
+.mind :focus-visible{outline-color:var(--bink)}
+.q{padding:18px 0;border-top:1px solid var(--line)}
+.hint{margin:-4px 0 10px;color:var(--mute);font-size:15px}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);background:transparent}
+.dot.l1{border-color:var(--green);background:linear-gradient(90deg,var(--green) 50%,transparent 50%)}
+.dot.l2{border-color:var(--green);background:var(--green)}
+textarea,input[type=text]{display:block;width:100%;font:16px/1.5 var(--tx);color:var(--ink);background:var(--fld);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px}
+textarea{resize:none;overflow:hidden;min-height:48px}
+textarea::placeholder,input::placeholder{color:var(--mute);opacity:.85}
+textarea:focus,input[type=text]:focus{border-color:var(--green)}
+.q .chips+textarea{margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mt{margin-top:10px}
+.note{margin:0;color:var(--mute);font-size:15px}
+.note.mb{margin-bottom:12px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:500 15px/1.2 var(--tx);cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.go{background:var(--green);border-color:var(--green);color:#03150c;font-weight:600}
+.keybox input[type=password]{width:100%;font:15px/1.4 var(--tx);padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:0 0 10px}
+.keybox .row{margin-top:10px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+#keymsg:empty{display:none}
+#nomind .auto{display:flex!important}
+#keymsg{margin-top:10px;color:var(--ink)}
+.keyline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0}
+.keytop{margin-top:6px}
+.keytop a{color:var(--ink);font-weight:600}
+.keyline select{font:14px/1.3 var(--tx);padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.foot{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:14px}
+.foot a{color:inherit}
+.btn.sm{padding:8px 13px;font-size:14px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--mist)}
+.seg button{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 15px var(--tx);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.more>summary,.fix>summary{min-height:56px;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;font:500 18px/1.3 var(--hd)}
+.more>summary::before,.fix>summary::before{content:'';flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 4px 0 2px}
+details[open]>summary::before{transform:rotate(45deg)}
+summary .note{font:400 15px/1.4 var(--tx)}
+.more{border-top:1px solid var(--line)}
+.mind{background:var(--band);color:var(--bink);border-radius:22px;padding:16px 18px 18px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mhead b{font:500 22px var(--hd)}
+.mhead span{font-size:15px;font-weight:500}
+.mw{position:relative;margin:4px 0 8px}
+#mind{display:block;width:100%;height:300px}
+#pz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ed line{stroke:var(--bink);stroke-opacity:.15;stroke-width:1.2}
+.ed line.on{stroke-opacity:.55;stroke-width:1.7}
+.nd{cursor:pointer}
+.nd .hit{fill:transparent;stroke:none}
+.nd .bd{fill:var(--band);stroke:var(--bink);stroke-width:2}
+.nd.l1 .bd{fill:color-mix(in srgb,var(--bink) 40%,var(--band))}
+.nd.l2 .bd{fill:var(--bink)}
+.nd text{fill:var(--bink);font:500 13px var(--tx)}
+.nd:hover .bd{stroke-width:3}
+.ttl{fill:var(--bink);font:500 12px var(--hd);opacity:.8}
+.core{fill:var(--bink)}
+.sc{fill:var(--band);font:500 22px var(--hd)}
+.sc2{fill:var(--band);font:500 11px var(--tx)}
+.pl{fill:var(--bink)}
+.think .ed line.on{stroke-dasharray:5 6;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+@media(prefers-reduced-motion:reduce){.think .ed line.on{animation:none}}
+.mlab{display:block;font:500 16px var(--hd);margin:0 0 6px}
+#notes{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#notes li{position:relative;padding-left:20px;font-size:15px;line-height:1.45}
+#notes li::before{content:'';position:absolute;left:2px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--bink)}
+#notes .nb,.warn .nb{background:none;border:0;padding:1px 0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.card{background:var(--mist);border-radius:22px;padding:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--fld)}
+.tab{min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:500 16px var(--hd);cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.auto{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 10px;font-size:15px;cursor:pointer}
+.auto input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--green)}
+.warn{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--fld);border:1.5px solid var(--green);font-size:15px}
+#out{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,'Cascadia Mono',SFMono-Regular,Menlo,Consolas,monospace;background:var(--fld);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;min-height:200px;max-height:50vh;overflow:auto;margin:12px 0}
+#out.empty{color:var(--mute);font:16px/1.55 var(--tx)}
+.meta{color:var(--mute);font-size:14px;margin-right:auto}
+.how{margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--fld);border:1.5px solid var(--line)}
+.how ol{margin:8px 0 0;padding-left:22px;display:grid;gap:6px;font-size:15px}
+.refine{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.refine input{margin-bottom:12px}
+.refine .seg{margin-bottom:12px;background:var(--fld)}
+#mq{margin-top:16px;padding:14px;border-radius:14px;background:var(--fld);border:1.5px solid var(--line)}
+.mqi{margin-bottom:12px}
+.mqi label{display:block;font-size:15px;font-weight:500;margin-bottom:6px}
+.fix{margin-top:16px;border-top:1px solid var(--line)}
+.fix textarea{margin-top:6px}
+.fixlab{display:block;margin-top:12px;font-size:15px;font-weight:500}
+#saved{background:var(--fld);border:1.5px solid var(--line);border-radius:22px;padding:16px}
+.si{border-top:1px solid var(--line);padding:6px 0}
+.si summary{min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:500}
+.si summary span{color:var(--mute);font-weight:400;font-size:14px}
+.si pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,'Cascadia Mono',Menlo,Consolas,monospace;background:var(--mist);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto}
+[hidden]{display:none!important}
+body:not(.full) #qs .q:not(#q-goal):not(#q-length),body:not(.full) #more,body:not(.full) .mind,body:not(.full) #vmode{display:none!important}
+.qopts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+body:not(.full) .auto{display:none!important}
+#pics{margin-top:10px}.pic{position:relative;display:inline-block;margin:10px 12px 0 0}.pic img{width:88px;height:88px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);display:block;background:var(--fld)}.pic button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:18px;line-height:1;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Prompt Mind</h1>
+    <p class="sub">Type what you want. Claude asks a few questions to pin it down, then writes one full prompt built for the AI you picked.</p>
+    <p id="keytop" class="sub keytop" hidden>Claude is not connected yet. <a href="#nomind" id="keygo">Connect your Anthropic API key</a> to get full prompts.</p>
+  </div>
+</header>
+
+<main class="app">
+  <section id="form" aria-label="Your job">
+    <div class="sec">
+      <span class="lab">What are you making?</span>
+      <div class="seg" id="kind" role="group" aria-label="What you are making">
+        <button type="button" data-kind="words">Words</button>
+        <button type="button" data-kind="image">Image</button>
+        <button type="button" data-kind="video">Video</button>
+      </div>
+      <div><div class="seg mt" id="vmode" role="group" aria-label="Kind of video">
+        <button type="button" data-vmode="shot">Single shot</button>
+        <button type="button" data-vmode="reel">Before-and-after reel</button>
+      </div></div>
+    </div>
+    <div class="sec">
+      <span class="lab">Where will you use it?</span>
+      <div class="chips" id="tools" role="group" aria-label="Tool"></div>
+    </div>
+    <div class="sec" id="startsec">
+      <span class="lab sm">Start from</span>
+      <div class="seg" id="start" role="group" aria-label="Start from">
+        <button type="button" data-start="own">My own photo</button>
+        <button type="button" data-start="scratch">Make it from scratch</button>
+      </div>
+      <p class="note mt" id="startnote"></p>
+      <div id="pics" hidden>
+        <button type="button" class="chip" id="picadd">Add your photo for Claude to see</button>
+        <input type="file" id="picfile" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        <div id="piclist"></div>
+        <p class="note mt" id="picnote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="chips" id="ex" hidden></div>
+      <div class="row">
+        <button type="button" id="clear" class="btn sm">Clear answers</button>
+        <button type="button" id="undo" class="btn sm" hidden>Undo</button>
+        <p id="exnote" class="note" hidden>Example answers loaded. Edit them, or clear them to start your own.</p>
+      </div>
+    </div>
+    <div id="qs"></div>
+    <details id="more" class="more">
+      <summary>More detail <span id="morecount" class="note"></span></summary>
+      <div id="qsm"></div>
+    </details>
+  </section>
+
+  <div class="side">
+    <section class="mind" aria-label="What the mind knows">
+      <div class="mhead"><b>The mind</b><span id="known"></span></div>
+      <div class="mw">
+        <svg id="mind" role="img" aria-label="Map of what the mind knows about this job. Filled circles are known."></svg>
+        <svg id="pz" aria-hidden="true"></svg>
+      </div>
+      <span class="mlab" id="mlab">Still missing</span>
+      <ul id="notes"></ul>
+    </section>
+
+    <section class="card" aria-label="Your prompt">
+      <div class="tabs" role="tablist" aria-label="What to show" id="tabs" hidden>
+        <button type="button" role="tab" class="tab" data-tab="prompt">Your prompt</button>
+        <button type="button" role="tab" class="tab" data-tab="written" id="tabw">Written for you</button>
+      </div>
+      <p id="stale" class="warn" hidden></p>
+      <p id="needphoto" class="warn" hidden>This prompt only works with your photo attached. <button type="button" class="nb" data-start="scratch">No photo? Make it from scratch instead.</button></p>
+      <p id="thin" class="warn" hidden></p>
+      <div id="out" tabindex="0" aria-live="off"></div>
+      <div class="row">
+        <span id="meta" class="meta"></span>
+        <button type="button" id="save" class="btn">Save</button>
+        <button type="button" id="better" class="btn go" hidden>Build my prompt</button>
+        <button type="button" id="copy" class="btn pri">Copy prompt</button>
+      </div>
+      <div id="how" class="how" hidden>
+        <span class="lab sm" id="howh">How to use it</span>
+        <ol id="howl"></ol>
+      </div>
+
+      <div class="refine">
+        <div id="nomind" class="keybox">
+          <span class="lab">Connect Claude</span>
+          <p class="note mb">Claude writes your prompt and asks the questions. To use it, paste your own Anthropic API key. It stays in this browser and is sent only to Anthropic. What you use is billed to your Anthropic account at its normal prices.</p>
+          <label for="keyin" class="lab sm">Your Anthropic API key</label>
+          <input id="keyin" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+          <label class="auto"><input type="checkbox" id="keyrem" checked> Remember it on this device</label>
+          <div class="row">
+            <button type="button" id="keysave" class="btn go">Connect</button>
+            <a class="btn" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Get a key</a>
+          </div>
+          <p class="note" id="keymsg" role="status"></p>
+          <p class="note mb">Until you connect, the prompt below uses only what you typed.</p>
+        </div>
+        <div id="mindbox" hidden>
+          <span class="lab">Written by Claude</span>
+          <p class="note mb" id="mindnote">Claude writes every prompt here and fills in the detail an expert would add. Build the first one with the button. After that, answer Claude's questions and tap Update the prompt. Each build or update is billed to your Anthropic account.</p>
+          <label class="auto"><input type="checkbox" id="autoup" checked> Rewrite it by itself when I change an answer</label>
+          <label for="steer" class="lab sm" id="steerlab">Anything you want changed? (optional)</label>
+          <input id="steer" type="text" autocomplete="off" placeholder="For example: more playful, or half the length">
+          <div class="row">
+            <button type="button" id="deep" class="btn go">Build my prompt</button>
+            <button type="button" id="write" class="btn pri">Write it for me</button>
+            <button type="button" id="stop" class="btn" hidden>Stop</button>
+            <span id="mstat" class="meta" aria-live="polite"></span>
+          </div>
+          <p class="note keyline" id="keyline"><span>Using your key with</span> <select id="modelsel" aria-label="Claude model"></select> <button type="button" id="keyforget" class="btn sm">Remove key</button></p>
+          <div id="mq" hidden>
+            <span class="lab sm" id="mqlab">Claude wants to know</span>
+            <div id="mqlist"></div>
+            <p class="note mt" id="mqn"></p>
+            <button type="button" id="again" class="btn go">Update the prompt</button>
+          </div>
+        </div>
+      </div>
+
+      <details id="fix" class="fix">
+        <summary>Tried it? Tell the mind what came back <span id="fixn" class="note"></span></summary>
+        <div class="chips" id="fixc" role="group" aria-label="What went wrong"></div>
+        <label for="fixt" class="fixlab">Paste what you got, or say what was wrong (optional)</label>
+        <textarea id="fixt" rows="2" placeholder="Paste the result, or describe it"></textarea>
+        <p class="note mt" id="fixnote">Your fixes go into the prompt.</p>
+        <div class="row mt">
+          <button type="button" id="fixai" class="btn sm go" hidden>Fix the prompt with Claude</button>
+          <button type="button" id="fixw" class="btn sm" hidden>Rewrite the text with the fix</button>
+          <button type="button" id="fixclr" class="btn sm">Clear fixes</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="saved" aria-label="Saved prompts" hidden>
+      <span class="lab sm">Saved</span>
+      <p class="note">Kept in this browser only.</p>
+      <div id="slist"></div>
+    </section>
+  </div>
+</main>
+<footer class="foot">
+  <p>Prompt Mind is free and open source. <a href="https://github.com/luka3nglish-commits/prompt-mind">See the code on GitHub</a>. Your key and your answers go only to Anthropic, straight from this browser.</p>
+</footer>
+
+<script src="mind.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

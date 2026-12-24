@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt Mind</title>
+<meta name="claude:search" content="Prompt Mind is a prompt builder. You type a rough idea for something in words, a picture or a video clip and pick the AI it is for. Claude looks up how that AI works now, writes one full prompt, then checks and fixes it. You answer a few quick questions, copy the prompt, and tell it what worked or went wrong. Bright blue page with a drop of liquid chrome that settles into a perfect ball as the prompt is built. Also called a prompt generator or prompt improver.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Liquid: a drop of liquid chrome on a flat field of electric cobalt. One palette, light and dark alike. */
+:root{color-scheme:light;
+--cob:#1440ff;--ice:#e8efff;--sheet:#f1f5ff;--ink:#050a24;--mute:#3f4975;--line:#cbd6fb;--edge:#8596d8;--coral:#ff5b3a;--coral-hi:#ff7457;--mist:#e3ebff;--soft:#dbe4ff;
+--hd:'Anybody','Arial Black',system-ui,sans-serif;--tx:'Instrument Sans',system-ui,sans-serif;
+--ease:cubic-bezier(.2,.8,.2,1);}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+html{background:var(--cob);overflow-x:hidden}
+body{background:var(--cob);color:#fff;font:16px/1.55 var(--tx);overflow-x:clip;min-height:100vh;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+h1{font:800 clamp(46px,calc((min(100vw,620px) - 44px) / 6.5),92px)/.88 var(--hd);font-stretch:142%;letter-spacing:-.012em;width:min-content;color:#fff;transform-origin:0 50%;transition:transform .7s var(--ease)}
+h2{font:750 24px/1.15 var(--hd);font-stretch:118%;letter-spacing:-.01em;text-wrap:balance}
+h3{font:700 18px/1.25 var(--hd);font-stretch:112%}
+/* the title eases a little wider with every stage (transform only) */
+body[data-stage=typed] h1{transform:scaleX(1.012)}
+body[data-stage=look] h1{transform:scaleX(1.024)}
+body[data-stage=write] h1{transform:scaleX(1.036)}
+body[data-stage=check] h1{transform:scaleX(1.048)}
+body[data-stage=done] h1{transform:scaleX(1.06)}
+button,textarea,input{font:inherit;color:inherit}
+button,summary,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:#fff;text-underline-offset:3px}
+
+/* ---------- masthead and the drop ---------- */
+.mast{position:relative;overflow-x:clip;padding:max(0px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left))}
+.mast>*{max-width:588px;margin-left:auto;margin-right:auto}
+.slot{position:relative;pointer-events:none;--d:250px}
+.mast>.slot-mast{height:272px;max-width:620px;margin:0 auto}
+@media(max-width:663px){.mast>.slot-mast{margin:0 -22px}}
+.slot-mast .orb{left:auto;bottom:auto;right:-92px;top:-22px;width:390px;height:356px}
+.orb{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%;z-index:0}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s ease}
+.orb.gl canvas{opacity:1}
+/* the still drop: what shows before WebGL draws, when it is missing, and in a place the live drop has left */
+.slot::before{content:"";position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);background:var(--lump) center/100% 100%}
+body:is([data-stage=check],[data-stage=done]) .slot:not(.slot-mast)::before,.slot-done::before{background-image:var(--still)}
+/* in the masthead the still has the live drop's own box, so both sit in exactly the same place */
+.slot-mast::before{left:auto;right:-92px;top:-22px;margin:0;width:390px;height:356px;background-image:var(--rough)}
+body[data-stage=done] .slot-mast::before{background-image:var(--whole)}
+.slot.has-gl::before{display:none}
+.mast header{position:relative;z-index:1;margin-top:-84px;pointer-events:none}
+.mast h1{text-shadow:0 1px 3px #050a2466,0 3px 16px #050a244d}
+.lead{margin-top:14px;font-size:17px;line-height:1.5;max-width:34ch;color:#fff;text-wrap:pretty}
+
+/* ---------- the sheet with the form ---------- */
+.band{color:var(--ink);padding:22px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+.band .in{max-width:620px;margin:0 auto;display:grid;gap:20px;align-content:start;background:var(--sheet);border-radius:30px;padding:18px 16px 22px}
+.lab{display:block;font:700 16px/1.3 var(--hd);font-stretch:108%;margin-bottom:9px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#dbe4ff;border-radius:999px;padding:4px}
+.seg button{min-height:48px;border:0;border-radius:999px;background:transparent;font:700 16px/1 var(--hd);font-stretch:112%;cursor:pointer;color:var(--ink)}
+@media (hover:hover){.seg button:hover{background:#fff9}}
+.seg [aria-pressed=true],.seg [aria-pressed=true]:hover{background:var(--ink);color:#fff}
+.chip{min-height:44px;padding:8px 17px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;cursor:pointer;text-align:left;transition:transform .16s var(--ease)}
+@media (hover:hover){.chip:hover{border-color:var(--cob)}}
+.chip:active,.line:active,.big:active:not(:disabled),.seg button:active{transform:scale(.975)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip,.dots li,#goal,.q p{overflow-wrap:anywhere}
+textarea,input[type=text]{width:100%;border:2px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);padding:13px 16px;resize:vertical;display:block;caret-color:var(--cob)}
+textarea:focus,input[type=text]:focus{border-color:var(--cob)}
+.band textarea{min-height:156px;font-size:19px;line-height:1.45;border-color:var(--edge);border-radius:20px;padding:15px 17px}
+.band textarea:focus{border-color:var(--cob)}
+::placeholder{color:#5a6491;opacity:1}
+::selection{background:var(--coral);color:var(--ink)}
+
+.big{width:100%;min-height:62px;padding:14px 22px;border:0;border-radius:999px;background:var(--coral);color:var(--ink);font:700 20px/1.2 var(--tx);cursor:pointer;transition:transform .18s var(--ease)}
+@media (hover:hover){.big:hover:not(:disabled){background:var(--coral-hi);transform:translateY(-2px)}}
+.big:disabled{background:#dbe4ff;color:var(--mute);cursor:default}
+.quiet{min-height:44px;padding:8px 0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;font-weight:600}
+.line{min-height:48px;padding:10px 20px;border:1.5px solid var(--ink);border-radius:999px;background:transparent;font-weight:600;cursor:pointer;transition:transform .16s var(--ease)}
+@media (hover:hover){.line:hover:not(:disabled){background:var(--ink);color:#fff}}
+.line[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{cursor:default}
+.line.ready{background:var(--ink);color:#fff}
+.big.calm{background:var(--mist);color:var(--ink)}
+@media (hover:hover){.big.calm:hover:not(:disabled){background:var(--line)}}
+.busy .copybar{display:none}
+.send{display:flex;gap:12px;align-items:center;margin-bottom:14px;font-weight:600}
+.send img{width:54px;height:54px;flex:none;object-fit:cover;border-radius:16px;border:2px solid #fff;outline:1.5px solid var(--edge)}
+a.line{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit;margin-top:10px}
+#res a.line{color:var(--ink)}
+@media (hover:hover){#res a.line:hover{color:#fff}}
+#picked{color:var(--mute)}
+.line:disabled{border-color:#c3cbe8;color:#5d668c;background:#e9edfa}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.band .in :focus-visible,#res :focus-visible,.warn :focus-visible{outline-color:var(--cob)}
+.band .in textarea:focus-visible,#res textarea:focus-visible,#res input[type=text]:focus-visible{outline-width:2px;outline-offset:0}
+[tabindex="-1"]:focus{outline:none}
+.noclaude #start,.noclaude #after>.block:first-child,.noclaude #missed,.noclaude #missbox,.noclaude #again{display:none}
+.photos{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ph{position:relative;width:82px;height:82px}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:22px;display:block;border:3px solid #fff;outline:1.5px solid var(--edge)}
+.ph button{position:absolute;top:-11px;right:-11px;width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.ph button span{width:27px;height:27px;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;display:grid;place-items:center;font-size:17px;line-height:1}
+.small{font-size:14.5px;line-height:1.5}
+.mute{color:var(--soft)}
+.band .mute,#res .mute{color:var(--mute)}
+.stack{display:grid;gap:14px}
+#gonote:empty{display:none}
+#gonote{text-align:center;color:var(--mute);margin-top:-4px}
+#photohint:empty{display:none}
+#photohint{color:var(--mute)}
+
+/* ---------- the open cobalt side ---------- */
+.right{padding:34px max(22px,env(safe-area-inset-right)) max(56px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+.right>.in{max-width:588px;margin:0 auto;display:grid;gap:30px}
+.right>.in>*{grid-column:1}
+.block{border-top:1.5px solid #ffffff52;padding-top:24px;display:grid;gap:14px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.steps li{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:start}
+.steps i{width:48px;height:48px;position:relative;display:grid;place-items:center;font:700 16px/1 var(--hd);font-style:normal;font-stretch:115%}
+.steps i::before{content:"";position:absolute;inset:0;background:var(--m1) center/contain no-repeat}
+.steps li:nth-child(2) i::before{background-image:var(--m2)}
+.steps li:nth-child(3) i::before{background-image:var(--m3)}
+.steps li:nth-child(4) i::before{background-image:var(--m4)}
+#start .steps i{font-size:0}
+.steps b{font-weight:700}
+.steps li>div{padding-top:12px;line-height:1.45}
+#start .steps li>div{color:var(--soft)}
+#start .steps b{display:block;color:#fff;font:700 17px/1.25 var(--hd);font-stretch:112%;margin-bottom:4px}
+#prog li{color:var(--soft);align-items:center}
+#prog li>div{padding:0}
+#prog li.on{color:#fff;font-weight:600}
+#prog li.done{color:#fff}
+#prog i span{visibility:hidden}
+#prog li:not(.done):not(.on) i::before{opacity:.6}
+.steps .on i::before{inset:3px}
+.steps .on i::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #ffffff33;border-top-color:#fff;border-right-color:#fff;animation:spin .9s linear infinite;will-change:transform}
+.steps li.done i::before{inset:3px;background:radial-gradient(circle at 34% 28%,#fff 0 18%,#e8efff 40%,#aebcf2 100%);border-radius:50%}
+#prog .done i span{visibility:visible;position:relative;color:var(--ink)}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.steps .on i::after,body[data-stage=done] .slot-done::after{animation:none}*{transition:none!important}}
+.slot-work{height:306px;--d:220px;margin:-6px -22px -4px}
+#workh{font-size:28px;scroll-margin-top:18px}
+#work .line{border-color:#fff;color:#fff}
+@media (hover:hover){#work .line:hover{background:#fff;color:var(--ink)}}
+#clock{color:var(--soft);font-variant-numeric:tabular-nums}
+
+.warn{position:relative;background:#fff;color:var(--ink);border-radius:26px;padding:20px 22px 20px 58px;font-weight:600;font-size:17px;line-height:1.5}
+/* a drop of the hot colour marks what went wrong */
+.warn::before{content:"";position:absolute;left:20px;top:22px;width:22px;height:22px;background:var(--coral);border-radius:58% 42% 52% 48% / 46% 56% 44% 54%}
+.right>.in>#err{order:-1}
+
+/* ---------- the finished prompt: a white sheet with a bright bead at its corner ---------- */
+#res{position:relative;background:#fff;color:var(--ink);border-radius:30px;padding:40px 16px 20px;gap:16px;scroll-margin-top:66px;margin-top:44px}
+.slot-done{position:absolute;right:-20px;top:-78px;width:118px;height:118px;--d:96px;z-index:2}
+/* the bead lands like a drop in water: one ring spreads and is gone (again when the prompt is copied) */
+body[data-stage=done] .slot-done::after{content:"";position:absolute;inset:10px;border-radius:50%;border:2px solid #fff;opacity:0;animation:ring 1.2s var(--ease) .2s}
+body[data-stage=done] .slot-done.again::after{animation-name:ring2;animation-delay:0s}
+@keyframes ring{0%{opacity:.95;transform:scale(.92)}100%{opacity:0;transform:scale(1.75)}}
+@keyframes ring2{0%{opacity:.95;transform:scale(.92)}100%{opacity:0;transform:scale(1.75)}}
+body:not([data-stage=done]) .slot-done::before{display:none}
+#resh{font-size:25px;scroll-margin-top:124px}
+#goal{font-size:16px}
+#goal:empty{display:none}
+#out{background:var(--sheet);border:2px solid var(--line);padding:18px 17px;font-size:17px;line-height:1.62;resize:none;overflow:hidden;border-radius:20px}
+#out:focus{border-color:var(--cob)}
+#copynote{color:var(--mute);text-align:center;padding-top:8px}
+#copynote:empty{display:none}
+/* a long prompt starts folded, and Copy stays at the bottom of the screen for as long as the prompt runs past it */
+.outbox{position:relative}
+.outbox.shut::after{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:84px;border-radius:0 0 18px 18px;background:linear-gradient(#f1f5ff00,var(--sheet) 88%);pointer-events:none}
+#more{display:block;width:100%;text-align:center;color:var(--cob)}
+.copybar{position:sticky;bottom:0;z-index:1;padding:14px 0 max(10px,env(safe-area-inset-bottom));background:linear-gradient(#ffffff00,#fff 14px)}
+.outbox:focus-within+.copybar{position:static}
+.note{background:var(--mist);border-radius:22px;padding:18px 18px}
+ul.dots,ol.dots{margin:0;padding-left:20px;display:grid;gap:8px}
+.dots li::marker{color:var(--cob)}
+#res .block{border-top-color:var(--line);margin-top:6px}
+#res h3{font-size:19px}
+#res .big:not(#copy){width:auto}
+.q{display:grid;gap:10px}
+#res input[type=text],#change,#misstext{border-color:#7585cc}
+#res .q input[type=text]{border:0;border-bottom:2px solid #7585cc;border-radius:0;padding:8px 2px;min-height:44px}
+#res .q input[type=text]:focus{border-bottom-color:var(--cob)}
+#qs+div{margin-top:12px;padding-top:18px;border-top:1.5px solid var(--line)}
+.q p{font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .line{padding:10px 8px}
+#res a{color:var(--cob)}
+#ais a.chip{border-color:var(--ink);color:var(--ink)!important}
+details summary{min-height:44px;display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px);margin-left:auto;margin-right:6px}
+details[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+#lookbox{border-top:1.5px solid var(--line);padding-top:8px}
+#notes{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--sheet);border-radius:18px;padding:14px 16px}
+#srcs a{display:inline-block;padding:10px 0;min-height:44px}
+#srcs{gap:0}
+#again{justify-self:start}
+
+body:not([data-stage=done]) #res{margin-top:0;padding-top:24px}
+
+/* ---------- earlier prompts and the backup ---------- */
+#savedh{font-size:24px}
+.saved{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#fff;color:var(--ink);border-radius:22px;padding:8px 8px 8px 12px;margin-top:8px}
+.saved:first-child{margin-top:0}
+.saved button:first-child{position:relative;min-height:56px;border:0;background:none;text-align:left;padding:4px 0 4px 50px;cursor:pointer}
+.saved button:first-child::before{content:"";position:absolute;left:0;top:50%;width:36px;height:36px;margin-top:-18px;background:var(--still) center/100% 100%}
+@media (hover:hover){.saved button:first-child:hover span:first-child{text-decoration:underline;text-underline-offset:3px}}
+.saved span{display:block;overflow:hidden;overflow-wrap:anywhere}
+.saved span:first-child{font-size:17px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.saved .mute,.saved .quiet{color:var(--mute)}
+.saved .quiet{font-size:14.5px;padding:8px 8px}
+.saved :focus-visible{outline-color:var(--cob);outline-offset:0;border-radius:14px}
+#backp{color:var(--soft);max-width:52ch}
+#backup .line{border-color:#fff}
+#backup .line:disabled{background:transparent;border-color:#ffffff4d;color:#c7d3ff}
+@media (hover:hover){#backup .line:hover:not(:disabled){background:#fff;color:var(--ink)}}
+#savedbox[inert]{opacity:.55}
+
+/* ---------- laptop ---------- */
+@media(min-width:900px){
+body{display:grid;grid-template-columns:clamp(420px,37vw,540px) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"band mast" "band right"}
+.band{grid-area:band;padding:18px 0 18px 18px}
+.band .in{max-width:none;padding:26px 28px;gap:19px;display:flex;flex-direction:column}
+.band #want{height:clamp(104px,min(32vh,100vh - 600px),340px);min-height:0}
+body.stick .band .in{position:sticky;top:18px}
+.band textarea{min-height:130px}
+.mast>*,.mast>.slot-mast{max-width:none;margin:0}
+.mast{grid-area:mast;width:100%;margin:0;padding:0 44px 0 40px;height:clamp(470px,calc(100vh - 286px),880px);display:flex;flex-direction:column;justify-content:flex-end}
+.mast>.slot-mast{position:absolute;inset:0;height:auto;max-width:none;margin:0;--d:min(55vh,39vw)}
+.slot-mast .orb{left:auto;right:calc(var(--d) * -.19);top:calc(var(--d) * -.09);width:calc(var(--d) * 1.5);height:calc(var(--d) * 1.38)}
+.slot-mast::before{right:calc(var(--d) * -.19);top:calc(var(--d) * -.09);width:calc(var(--d) * 1.5);height:calc(var(--d) * 1.38)}
+.mast header{margin:0;padding-bottom:6px}
+h1{font-size:clamp(58px,min(calc((100vw - clamp(420px,37vw,540px) - 84px) / 6.6),15vh),176px)}
+.lead{font-size:18px;max-width:62ch;margin-top:16px}
+.right{grid-area:right;padding:30px 44px 56px 40px;align-self:start;width:100%}
+.right>.in{max-width:920px;margin:0;gap:34px}
+#start{gap:16px}
+#start h2{font-size:20px}
+#start .steps b{text-wrap:balance}
+#start .steps{grid-template-columns:repeat(4,1fr);gap:20px}
+#start .steps li{grid-template-columns:1fr;gap:8px;align-content:start;border-top:1.5px solid #ffffff52;padding-top:12px}
+#start .steps i{width:52px;height:52px;margin-left:-4px}
+#start .steps li>div{padding:0;font-size:14px;line-height:1.45}
+#start .steps b{font-size:16px}
+.slot-work{display:none}
+#work{gap:18px}
+#workh{font-size:26px;scroll-margin-top:100vh}
+#prog{grid-template-columns:repeat(3,1fr);gap:20px}
+#prog li{grid-template-columns:44px 1fr;gap:12px;align-content:start;align-items:start;border-top:1.5px solid #ffffff52;padding-top:16px;font-size:15px;line-height:1.4}
+#prog li>div{padding-top:12px}
+#prog i{width:44px;height:44px}
+#prog li.done{border-top-color:#fff}
+#prog li.on{border-top-color:#fff}
+/* done: the masthead folds down to a title line and the sheet takes the side */
+body[data-stage=done]{grid-template-rows:auto 1fr}
+body[data-stage=done] .mast{height:auto;padding-top:34px}
+body[data-stage=done] .mast>.slot-mast{display:none}
+body[data-stage=done] h1{width:auto;font-size:clamp(34px,3.4vw,52px)}
+body[data-stage=done] .lead{margin-top:10px;font-size:16px;max-width:52ch}
+body[data-stage=done] .right{padding-top:4px}
+#res{padding:52px 34px 28px;border-radius:34px;margin-top:48px;scroll-margin-top:100vh}
+#resh{scroll-margin-top:100vh;font-size:30px}
+.slot-done{width:164px;height:164px;--d:134px;right:-30px;top:-92px}
+/* the first draft arrives while the check runs: the hero gives up some height so it can be seen */
+body:is([data-stage=write],[data-stage=check]):has(#res:not([hidden])) .mast{height:300px}
+body:is([data-stage=write],[data-stage=check]):has(#res:not([hidden])) .mast>.slot-mast{--d:250px}
+body:is([data-stage=write],[data-stage=check]):has(#res:not([hidden])) h1{width:auto;font-size:clamp(44px,4.6vw,72px)}
+.warn{scroll-margin-top:calc(100vh - 80px)}
+#out{font-size:17px;padding:22px 24px}
+.saved span:first-child{font-size:17px}
+}
+@media(min-width:900px) and (max-width:1220px){
+#start .steps{grid-template-columns:1fr 1fr;gap:14px 20px}
+#prog{grid-template-columns:1fr;gap:10px}
+#prog li{border-top:0;padding-top:0;align-items:center}
+#prog li>div{padding-top:0}
+.band .chip{padding-inline:12px}
+}
+@media(min-width:900px) and (max-height:900px){
+.band .in{padding:20px 26px;gap:15px}
+.band textarea{min-height:104px}
+.band .lab{margin-bottom:7px}
+.band .big{min-height:56px}
+}
+@media(min-width:900px) and (max-height:860px){
+.band .in{gap:11px}
+.band .chip{padding-inline:12px}
+}
+/* a phone held sideways: the drop and the title share one short screen */
+@media(min-width:900px) and (max-height:560px){
+.mast{height:max(380px,calc(100vh - 6px))}
+.mast>.slot-mast{--d:min(62vh,300px)}
+h1{font-size:clamp(46px,13vh,72px)}
+.lead{font-size:16px;margin-top:10px}
+}
+@media(min-width:1600px){
+.slot-mast .orb{right:calc(var(--d) * .02)}
+.slot-mast::before{right:calc(var(--d) * .02)}
+h1{font-size:clamp(58px,min(calc((100vw - 540px - 84px) / 6.6),17vh),196px)}
+body[data-stage=done] .mast>*,body[data-stage=done] .right>.in{max-width:940px;margin-left:auto;margin-right:auto}
+body[data-stage=done] h1{width:auto;font-size:52px}
+body[data-stage=done] .mast>header{width:100%}
+}
+
+/* Anybody has very tall lowercase: narrower here so the capital C still reads as one */
+#resh{font-stretch:100%}
+/*STILLS*/
+</style>
+</head>
+<body>
+<div class="mast">
+  <div class="slot slot-mast live-slot" aria-hidden="true"><div class="orb"><canvas></canvas></div></div>
+  <header><h1>Prompt Mind</h1><p class="lead">Type a rough idea. Get one full, checked prompt to paste into your AI.</p></header>
+</div>
+<main class="band">
+<div class="in">
+  <p class="small" id="nohere" hidden>Claude is not running here, but you can still use this. It makes a message you paste into any free AI, and that AI writes your prompt.</p>
+  <div class="seg" id="kinds" role="group" aria-label="What are you making?"></div>
+  <div><label class="lab" for="want">What do you want?</label><textarea id="want" rows="5" maxlength="12000"></textarea></div>
+  <div><span class="lab" id="toollab">Which AI will you paste it into?</span><div class="row" id="tools" role="group" aria-labelledby="toollab"></div></div>
+  <div id="photobox"><span class="lab">Using your own photo?</span><div class="photos" id="photos"></div><p class="small" id="photohint" style="margin-top:8px"></p></div>
+  <div id="lenbox"><span class="lab" id="lenlab">How long is the clip?</span><div class="row" id="lens" role="group" aria-labelledby="lenlab"></div></div>
+  <div id="shapebox"><span class="lab" id="shapelab">What shape?</span><div class="row" id="shapes" role="group" aria-labelledby="shapelab"></div></div>
+  <div class="stack"><button class="big" id="go" type="button">Build my prompt</button><p class="small" id="gonote" role="status"></p></div>
+</div>
+</main>
+<section class="right" aria-label="Your prompt">
+<div class="in">
+  <div class="stack" id="start">
+    <h2>What happens when you tap Build</h2>
+    <ol class="steps">
+      <li><i>1</i><div><b>It looks things up.</b> Claude searches for how your AI wants prompts written right now, and what it gets wrong.</div></li>
+      <li><i>2</i><div><b>It writes.</b> One full prompt, with every gap filled in sensibly.</div></li>
+      <li><i>3</i><div><b>It checks its own work.</b> A second pass reads the prompt the way your AI will, then fixes what would go wrong.</div></li>
+      <li><i>4</i><div><b>You steer.</b> Tap answers to a few quick questions, or say what went wrong after you try it.</div></li>
+    </ol>
+  </div>
+  <div class="stack" id="work" hidden>
+    <h2 id="workh" tabindex="-1">Building your prompt</h2>
+    <div class="slot slot-work" aria-hidden="true"></div>
+    <ol class="steps" id="prog"></ol>
+    <div class="row"><button class="line" id="stop" type="button">Stop</button><span class="mute small" id="clock" style="align-self:center"></span></div>
+  </div>
+  <div class="warn" id="err" role="alert" tabindex="-1" hidden></div>
+  <div class="stack" id="res" hidden>
+    <div class="slot slot-done" aria-hidden="true"></div>
+    <div><h2 id="resh" tabindex="-1"></h2><p class="mute" id="goal" style="margin-top:6px"></p></div>
+    <div>
+      <div class="send" id="send" hidden><img id="sendpic" alt="" hidden><p id="sendtext"></p></div>
+      <div class="outbox" id="outbox"><textarea id="out" aria-label="Your prompt. You can edit it."></textarea></div>
+      <div class="copybar"><button class="big" id="copy" type="button">Copy prompt</button><p class="small mute" id="copynote" role="status"></p></div>
+      <button class="quiet" id="more" type="button" aria-controls="out" hidden></button>
+      <a class="line" id="open" target="_blank" rel="noopener noreferrer" hidden></a>
+    </div>
+    <div class="note" id="fixed" hidden><h3 style="margin-bottom:8px">What the check fixed</h3><ul class="dots" id="fixlist"></ul></div>
+    <div id="after" class="stack">
+      <div class="block"><h3 id="qh"></h3><div id="qs" class="stack" style="gap:20px"></div><p class="small" id="picked" role="status"></p>
+        <div><label class="lab" for="change" style="font-size:16px">Anything to add or change?</label><textarea id="change" rows="2" maxlength="4000"></textarea></div>
+        <button class="line" id="update" type="button" disabled>Update the prompt</button><p class="small mute" id="upnote" hidden>This takes another couple of minutes.</p></div>
+      <div class="block"><h3 id="tried"></h3>
+        <div class="two"><button class="line" id="worked" type="button" aria-pressed="false">It worked</button><button class="line" id="missed" type="button" aria-expanded="false">It went wrong</button></div>
+        <div id="missbox" class="stack" hidden><label class="lab" for="misstext" id="misslab" style="margin:0;font-size:16px"></label><textarea id="misstext" rows="3" maxlength="4000"></textarea><button class="line" id="fix" type="button" disabled>Fix the prompt</button></div>
+        <p class="small mute" id="learn" role="status"></p></div>
+      <details id="lookbox" hidden><summary>What it looked up about this AI</summary><div class="stack small"><div id="notes"></div><ul class="dots" id="srcs"></ul><button class="quiet" id="again" type="button">Look it up fresh next time</button></div></details>
+    </div>
+    <div id="pastehelp" class="block" hidden><h3>What to do with it</h3><ol class="dots" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>Tap Copy message.</li><li>Open a free AI below, start a new chat and paste it in.</li><li id="attach">Attach your photo in that chat before you send it.</li><li>Answer its questions. It gives you the finished prompt.</li><li id="lastly"></li></ol><div class="row" id="ais"></div></div>
+  </div>
+  <div class="block" id="savedbox" hidden><h2 id="savedh" tabindex="-1">Your earlier prompts</h2><div id="saved"></div></div>
+  <div class="block" id="backup"><h3 id="backh">No Claude? There is a backup</h3><p id="backp"></p><button class="line" id="paste" type="button" style="justify-self:start">Make a message for another AI</button></div>
+</div>
+</section>
+<script>
+/*PROMPTS*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), PM = window.PM;
+const mk = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e; };
+const mem = {}; // used when the browser will not keep anything
+const store = {
+  get(k, d) { if (k in mem) return mem[k]; try { const v = localStorage.getItem('pm.' + k); return v === null ? (mem[k] ?? d) : JSON.parse(v); } catch { return mem[k] ?? d; } },
+  set(k, v) { try { localStorage.setItem('pm.' + k, JSON.stringify(v)); delete mem[k]; } catch { mem[k] = v; } },
+};
+const DAY = 864e5;
+const F = Object.assign({kind: 'words', tool: {words: 'ChatGPT', image: 'ChatGPT', video: 'Grok'}, want: '', length: '', shape: '', own: false}, store.get('form', {}));
+let photos = [], cur = null, busy = null, sample = null, caps = null, link = 'waiting', timer = 0;
+const jobPhotos = new Map(); // photos stay in this tab only, they are never saved
+const saveForm = () => store.set('form', F);
+
+/* ---------- the form ---------- */
+const chips = (box, list, val, pick) => $(box).replaceChildren(...list.map(([v, t]) => mk('button', {type: 'button', className: 'chip', 'aria-pressed': String(v === val), textContent: t, onclick: () => { pick(v); saveForm(); form(); $(box).querySelector('[aria-pressed=true]')?.focus(); }})));
+function form() {
+  $('kinds').replaceChildren(...[['words', 'Words'], ['image', 'Picture'], ['video', 'Video']].map(([v, t]) => mk('button', {type: 'button', 'aria-pressed': String(F.kind === v), textContent: t, onclick: () => { F.kind = v; saveForm(); form(); $('kinds').querySelector('[aria-pressed=true]').focus(); }})));
+  chips('tools', PM.TOOLS[F.kind].map(t => [t, t]), F.tool[F.kind], v => F.tool[F.kind] = v);
+  chips('lens', [['', 'Let it choose'], ['5 seconds', '5 sec'], ['8 seconds', '8 sec'], ['10 seconds', '10 sec'], ['15 seconds', '15 sec']], F.length, v => F.length = v);
+  chips('shapes', [['', 'Let it choose'], ['9:16 tall', 'Tall'], ['1:1 square', 'Square'], ['16:9 wide', 'Wide']], F.shape, v => F.shape = v);
+  $('photobox').hidden = F.kind === 'words'; $('lenbox').hidden = F.kind !== 'video'; $('shapebox').hidden = F.kind === 'words';
+  photoRow(); goState();
+}
+function photoRow() {
+  const box = $('photos'); box.replaceChildren();
+  if (!caps?.images) {
+    box.append(mk('button', {type: 'button', className: 'chip', id: 'own', 'aria-pressed': String(F.own), textContent: 'Yes, my own photo', onclick: () => { F.own = !F.own; saveForm(); photoRow(); $('own').focus(); }}));
+    $('photohint').textContent = F.own ? 'Say in the box who is in it, where they stand and which way they face.' : ''; return;
+  }
+  const max = Math.min(3, caps.images.maxCount || 1);
+  photos.forEach((p, i) => box.append(mk('div', {className: 'ph'}, mk('img', {src: p.url, alt: 'Photo ' + (i + 1)}), mk('button', {type: 'button', 'aria-label': 'Remove photo ' + (i + 1), onclick: () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); photoRow(); $('addphoto')?.focus(); }}, mk('span', {textContent: '×'})))));
+  if (photos.length < max) {
+    const inp = mk('input', {type: 'file', id: 'file', multiple: max > 1, hidden: true, accept: (caps.images.mediaTypes || ['image/jpeg', 'image/png']).join(',')});
+    inp.onchange = () => {
+      const all = [...inp.files], good = all.filter(f => (caps.images.mediaTypes || []).includes(f.type) && f.size <= (caps.images.maxInputBytes || 2e7));
+      photos.push(...good.slice(0, max - photos.length).map(f => ({blob: f, url: URL.createObjectURL(f)}))); photoRow(); ($('addphoto') || $('photos').querySelector('.ph:last-of-type button'))?.focus();
+      if (good.length < all.length) $('photohint').textContent = 'That one could not be used. Try a JPG or PNG under 20 MB.';
+    };
+    box.append(inp, mk('button', {type: 'button', className: 'chip', id: 'addphoto', textContent: photos.length ? 'Add another' : 'Add a photo', onclick: () => inp.click()}));
+  }
+  $('photohint').textContent = photos.length ? 'Claude looks at it, so the prompt matches who and what is really there. Upload the same photo to your AI too.' : '';
+}
+function goState() {
+  $('go').disabled = !!busy || !F.want.trim();
+  // Once this idea has its prompt, Copy is the button that matters. Building again starts from scratch, so it says so.
+  const built = !busy && cur && !cur.paste === (link !== 'no') && !$('res').hidden && cur.kind === F.kind && cur.tool === F.tool[F.kind] && cur.want === F.want.trim() && (F.kind !== 'video' || (cur.length || '') === F.length) && (F.kind === 'words' || (cur.shape || '') === F.shape);
+  $('go').classList.toggle('calm', !!built);
+  $('go').textContent = busy ? 'Working on it' : link === 'no' ? 'Make my message' : built ? 'Build it again' : 'Build my prompt';
+  $('gonote').textContent = busy || F.want.trim() ? '' : 'Type your idea first. Rough is fine.';
+}
+$('want').value = F.want;
+$('want').oninput = () => { F.want = $('want').value; saveForm(); goState(); };
+
+/* ---------- talking to Claude ---------- */
+const SAY = {
+  rate_limited: e => e.reason === 'usage_limit' ? 'You have used up your Claude limit for now. Try again once it resets.' : 'Claude is busy with other requests from you. Wait a minute, then try again.',
+  session_expired: () => 'Claude needs you to sign in again. Sign in, then reload this page.',
+  refused: () => 'Claude would not write this one. Change what it asks for and try again.',
+  image_rejected: () => 'That photo could not be read. Try a different one.',
+  prompt_too_large: () => 'That is too much text in one go. Shorten it and try again.',
+  no_prompt: () => 'Claude’s answer came back jumbled. Tap the button again.',
+};
+const GONE = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+const MUST_STOP = [...GONE, 'cancelled', 'rate_limited', 'session_expired', 'refused'];
+const say = e => (SAY[e?.code] || (() => 'Something went wrong on the way to Claude. Try again in a moment.'))(e || {});
+
+function steps(list) {
+  $('prog').replaceChildren(...list.map(([state, text], i) => mk('li', {className: state}, mk('i', {}, mk('span', {textContent: state === 'done' ? '✓' : String(i + 1)})), mk('div', {textContent: text}))));
+}
+function clock(on, usual) { // usual: measured on real runs, December 2026
+  clearInterval(timer); $('clock').textContent = on ? 'Usually ' + usual : ''; if (!on) return;
+  const t0 = Date.now(); timer = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); $('clock').textContent = s < 60 ? s + ' sec' : Math.floor(s / 60) + ' min ' + (s % 60) + ' sec'; $('clock').textContent += s < 180 ? '. Usually ' + usual : s < 240 ? '' : '. This is slower than usual. If it stays stuck, tap Stop and try again'; }, 1000);
+}
+const noteKey = j => j.kind + ' ' + j.tool;
+const freshNotes = j => { const n = store.get('lookups', {})[noteKey(j)]; return n && Date.now() - n.at < 7 * DAY ? n : null; };
+
+// Only a hint of the country, so prices and rules are not guessed for the wrong one. Goes to Claude, never into the web look-up.
+const whereabouts = () => { try { return 'language ' + navigator.language + ', time zone ' + Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } };
+// how: {} for a new prompt, {base} for an update, {base, missed} when it went wrong. base is the version on screen: it comes back untouched if anything stops the run.
+async function run(job, how = {}) {
+  if (busy) return;
+  const ctl = busy = new AbortController(), blobs = jobPhotos.get(job.id) || [], pics = blobs.length ? {images: blobs} : {};
+  const next = {...job, photos: blobs.length, photoHidden: !blobs.length && (job.hadPhoto || job.own), lessons: store.get('lessons', []).filter(l => l.kind === job.kind).slice(0, 6), where: whereabouts()};
+  const left = Math.max(0, PM.MAX_QUESTIONS - (job.asked || 0)), call = (text, more = {}) => sample(text, {signal: ctl.signal, cache: false, ...more});
+  const L = ['Looking up how ' + job.tool + ' works now', how.missed ? 'Working out what went wrong' : 'Writing it', 'Checking it and fixing problems'];
+  const show = (n, looked) => steps((how.missed ? L.slice(0, 2) : L).map((t, i) => [i < n ? 'done' : i === n ? 'on' : '', i === 0 && looked && n > 0 ? looked : t]));
+  $('start').hidden = true; $('err').hidden = true; $('res').hidden = !job.prompt; $('work').hidden = false; $('workh').textContent = how.missed ? 'Fixing your prompt' : job.prompt ? 'Updating your prompt' : 'Building your prompt';
+  lock(true); goState(); clock(true, job.kind === 'words' ? how.base ? 'about two minutes' : 'two to three minutes' : how.base ? 'about a minute' : 'about two minutes'); show(0); $('workh').focus({preventScroll: true}); $('workh').scrollIntoView({block: 'start', behavior: 'smooth'});
+  let draft = null, looked = '', failed = false, awake = null;
+  navigator.wakeLock?.request('screen').then(w => { awake = w; if (!busy) w.release(); }, () => {}); // a phone that locks itself part way would cut the run off
+  try {
+    if (link === 'waiting') {
+      steps([['on', 'Connecting to Claude']]);
+      await Promise.race([linked, new Promise((_, no) => ctl.signal.addEventListener('abort', () => no({code: 'cancelled'})))]); show(0);
+    }
+    if (!sample) throw {code: 'not_granted'};
+    let n = freshNotes(job);
+    if (n) looked = 'Already looked up ' + job.tool + ' this week';
+    else if (caps?.webSearch) {
+      try {
+        const r = await call(PM.research(job, new Date().toLocaleDateString('en-AU', {month: 'long', year: 'numeric'})), {webSearch: true, modelTier: 'default'});
+        n = {at: Date.now(), text: PM.cleanNotes(r.text), src: (r.sources || []).filter(s => /^https:\/\//.test(s.url)).slice(0, 8).map(s => ({url: s.url, title: String(s.title || s.url).slice(0, 120)}))};
+        if (n.text) { store.set('lookups', {...store.get('lookups', {}), [noteKey(job)]: n}); looked = 'Looked up how ' + job.tool + ' works now'; } else n = null;
+      } catch (e) { if (MUST_STOP.includes(e?.code)) throw e; }
+    }
+    if (!n) looked = 'Could not look it up, so using its built-in guide';
+    next.notes = n?.text || ''; next.src = n?.src || []; show(1, looked);
+
+    if (how.missed) draft = {prompt: job.prompt, goal: job.goal, questions: [], fixed: []};
+    else {
+      next.previous = job.prompt || '';
+      const r = await call(PM.write(next, left), {modelTier: 'complex', ...pics, onText: ({text}) => { const p = PM.part(text, 'prompt'); if (p && !job.prompt) { $('res').hidden = false; $('after').hidden = $('fixed').hidden = $('pastehelp').hidden = true; $('copy').textContent = 'Copy prompt'; $('copynote').textContent = ''; $('resh').textContent = 'First draft, not checked yet'; $('goal').textContent = PM.part(text, 'goal'); setOut(p, true); } }});
+      draft = PM.parse(r.text); if (!draft.prompt) throw {code: 'no_prompt'};
+      show(2, looked);
+    }
+    let last;
+    try {
+      const test = async (text, more, signal = ctl.signal) => { const r = await call(PM.check({...next, missed: how.missed}, text, left, more), {modelTier: 'complex', ...pics, signal}), p = PM.parse(r.text); if (!p.prompt) throw {code: 'no_prompt'}; return Object.assign(p, {goal: p.goal || draft.goal, checked: true, cut: r.truncated}); };
+      last = await test(draft.prompt, {questions: draft.questions});
+      if (PM.needsMore({...next, missed: how.missed}, last)) {
+        show(how.missed ? 1 : 2, looked); $('prog').lastChild.lastChild.textContent = 'It changed a few things, so checking it once more';
+        // This round is a bonus. If Claude goes quiet, keep the version that was already checked instead of waiting for ever.
+        const bonus = new AbortController(), end = () => bonus.abort(), late = setTimeout(end, PM.PATIENCE); ctl.signal.addEventListener('abort', end);
+        try { const again = await test(last.prompt, {questions: last.questions, before: last.fixed}, bonus.signal); last = {...again, fixed: again.fixed.length ? again.fixed : last.fixed}; } // the second list already covers both rounds
+        catch (e) { if (e?.code === 'cancelled' ? ctl.signal.aborted && how.base : MUST_STOP.includes(e?.code) && e.code !== 'rate_limited') throw e; }
+        finally { clearTimeout(late); }
+      }
+    } catch (e) {
+      if (how.base) throw e; // an update that was not checked never replaces a version that was
+      last = {...draft, checked: false, why: e?.code === 'cancelled' ? 'You stopped it before the check.' : say(e)};
+    }
+    last.questions = last.questions.slice(0, left);
+    Object.assign(next, last, {at: Date.now(), hadPhoto: !!blobs.length || job.hadPhoto, asked: (job.asked || 0) + last.questions.length, verdict: '', change: '', previous: '', changes: [...(job.changes || []), job.change, how.missed && 'It went wrong like this, so avoid it: ' + how.missed].filter(Boolean).slice(-12)});
+    delete next.lessons; delete next.where; cur = next; keep(cur); $('work').hidden = true; result(); $('resh').focus({preventScroll: true}); $('resh').scrollIntoView({block: 'start', behavior: 'smooth'});
+  } catch (e) {
+    if (GONE.includes(e?.code)) { link = 'no'; sample = null; back(); }
+    if (how.base) { // put everything back the way it was, typed words included
+      const was = [$('change').value, $('misstext').value, $('missbox').hidden]; cur = how.base; $('work').hidden = true; result();
+      [$('change').value, $('misstext').value] = was; $('missbox').hidden = was[2]; $('missed').setAttribute('aria-expanded', String(!was[2]));
+    } else { $('res').hidden = true; $('start').hidden = false; cur = null; }
+    if (e?.code !== 'cancelled') { $('err').textContent = GONE.includes(e?.code) ? 'Claude is not switched on for this page. If you tapped Decline by mistake, reload the page and tap Allow next time. Or use the backup below.' : say(e); $('err').hidden = false; }
+    failed = true;
+  } finally { busy = null; awake?.release().catch(() => {}); $('work').hidden = true; clock(false); lock(false); goState(); }
+  if (failed) { const to = $('err').hidden ? (how.base ? $('resh') : $('go')) : $('err'); to.focus({preventScroll: true}); to.scrollIntoView({block: 'center', behavior: 'smooth'}); }
+}
+function lock(on) { document.body.classList.toggle('busy', on); for (const id of ['copy', 'worked', 'missed', 'paste', 'again']) $(id).disabled = on; $('after').inert = on; $('savedbox').inert = on; $('out').readOnly = on; if (!on) { answered(); $('fix').disabled = !$('misstext').value.trim(); } }
+$('stop').onclick = () => busy?.abort();
+
+/* ---------- the result ---------- */
+// A long prompt starts folded so Copy and the questions are close by. The fold is measured from the screen, not the window, so it holds still while a phone's address bar comes and goes.
+let unfolded = false, arriving = false;
+const grow = () => {
+  const o = $('out'), y = scrollY, fold = Math.round(Math.min(screen.height || 900, 1000) * .44); o.style.height = 'auto';
+  const full = o.scrollHeight + 4, long = full > fold * 1.3, shut = long && !unfolded;
+  o.style.height = (shut ? fold : full) + 'px'; $('outbox').classList.toggle('shut', shut); o.scrollTop = shut && arriving ? o.scrollHeight : 0; // while the first draft arrives you see its newest words
+  $('more').hidden = !long || !!busy; $('more').textContent = shut ? 'Show all ' + PM.words(o.value) + ' words' : 'Show less'; $('more').setAttribute('aria-expanded', String(!shut));
+  if (scrollY !== y) scrollTo({top: y, behavior: 'instant'});
+};
+// Where each one is opened, and what has to go in with the prompt.
+const OPEN = {ChatGPT: 'https://chatgpt.com/', Claude: 'https://claude.ai/new', Gemini: 'https://gemini.google.com/app', Grok: 'https://grok.com/', Midjourney: 'https://www.midjourney.com/imagine', Kling: 'https://kling.ai/app/', Higgsfield: 'https://higgsfield.ai/'};
+let sendUrl = '';
+function sendWith() {
+  const photo = !cur.paste && cur.kind !== 'words' && (cur.photos || cur.hadPhoto || cur.own), blobs = jobPhotos.get(cur.id) || [];
+  const set = cur.paste || cur.kind !== 'video' ? [] : [cur.length, cur.shape && cur.shape.split(' ').pop()].filter(Boolean);
+  if (sendUrl) URL.revokeObjectURL(sendUrl);
+  sendUrl = photo && blobs.length ? URL.createObjectURL(blobs[0]) : ''; $('sendpic').hidden = !sendUrl;
+  if (sendUrl) $('sendpic').src = sendUrl; else $('sendpic').removeAttribute('src');
+  $('sendtext').textContent = [photo && 'Add ' + (blobs.length > 1 || cur.photos > 1 ? 'these same photos' : blobs.length ? 'this same photo' : 'the same photo') + ' in ' + cur.tool + ' before you send.', set.length && 'Choose ' + set.join(' and ') + ' there too.'].filter(Boolean).join(' ');
+  $('send').hidden = !$('sendtext').textContent;
+  $('open').hidden = !!cur.paste || !OPEN[cur.tool]; $('open').textContent = 'Open ' + cur.tool; $('open').href = cur.tool === 'Grok' && cur.kind !== 'words' ? 'https://grok.com/imagine' : OPEN[cur.tool] || '';
+  $('tried').textContent = 'Tried it in ' + cur.tool + '? How did it go?'; $('misslab').textContent = 'What did ' + cur.tool + ' get wrong?';
+  $('lastly').textContent = 'Copy that prompt and paste it into ' + (cur.kind === 'words' ? 'a new chat in ' : '') + cur.tool + (cur.photos ? ', with your photo.' : '.');
+}
+const setOut = (t, live = false) => { $('out').value = t; unfolded = false; arriving = live; grow(); };
+$('out').onfocus = () => { if (!unfolded) { unfolded = true; grow(); } };
+$('more').onclick = () => { unfolded = !unfolded; grow(); if (!unfolded) $('resh').scrollIntoView({block: 'start'}); };
+addEventListener('resize', grow); document.fonts?.ready.then(grow);
+function result() {
+  const paste = cur.paste;
+  $('start').hidden = true; $('res').hidden = false; $('after').hidden = !!paste; $('pastehelp').hidden = !paste; $('err').hidden = true;
+  $('resh').textContent = paste ? 'Your message' : cur.checked ? 'Your prompt for ' + cur.tool : 'Your prompt for ' + cur.tool + ' (not checked yet)';
+  $('goal').textContent = paste ? 'Paste this into any chat AI and it does the same steps there.' : cur.checked ? cur.goal || '' : (cur.why || '') + ' You can still use it.';
+  setOut(cur.prompt); $('copy').textContent = paste ? 'Copy message' : 'Copy prompt'; $('copynote').textContent = cur.cut ? 'Claude ran out of room, so check the end of this one reads properly.' : '';
+  $('fixed').hidden = paste || !cur.fixed?.length; $('fixlist').replaceChildren(...(cur.fixed || []).map(t => mk('li', {textContent: t})));
+  sendWith(); goState();
+  if (paste) { $('attach').hidden = !cur.photos; return; }
+  $('again').textContent = 'Look it up fresh next time';
+  const Q = cur.questions || []; $('qh').textContent = Q.some(q => q.a.length) ? 'It guessed these. Right?' : 'It needs to know'; $('qh').hidden = $('qs').hidden = !Q.length;
+  $('qs').replaceChildren(...Q.map((q, i) => {
+    const own = mk('input', {type: 'text', id: 'a' + i, 'aria-label': 'Your own answer: ' + q.q, placeholder: q.a.length ? 'Or type your own' : 'Type your answer', maxLength: 600, value: q.typed || ''});
+    const row = mk('div', {className: 'row', role: 'group', 'aria-label': q.q});
+    const paint = () => row.replaceChildren(...q.a.map((t, k) => mk('button', {type: 'button', className: 'chip', 'aria-pressed': String(q.pick === t), textContent: t + (k ? '' : ' (its guess)'), onclick: () => { q.pick = q.pick === t ? '' : t; q.typed = own.value = ''; paint(); row.children[k].focus(); answered(); }})));
+    own.oninput = () => { q.typed = own.value; if (q.pick) { q.pick = ''; paint(); } answered(); };
+    paint(); return mk('div', {className: 'q'}, mk('p', {textContent: q.q}), row, own);
+  }));
+  $('change').value = ''; $('misstext').value = ''; $('fix').disabled = true; $('missbox').hidden = true; $('missed').setAttribute('aria-expanded', 'false'); $('worked').setAttribute('aria-pressed', String(cur.verdict === 'worked')); $('learn').textContent = cur.verdict === 'worked' ? 'You marked this one as worked.' : '';
+  $('lookbox').hidden = !cur.notes; $('notes').textContent = cur.notes || ''; $('srcs').replaceChildren(...(cur.src || []).map(s => mk('li', {}, mk('a', {href: s.url, target: '_blank', rel: 'noopener noreferrer', textContent: s.title}))));
+  answered();
+}
+const answerOf = q => (q.typed || '').trim() || q.pick || '';
+function answered() {
+  const got = (cur?.questions || []).some(answerOf), ok = !busy && !!cur && link !== 'no' && !!($('change').value.trim() || got);
+  $('update').disabled = !ok; $('update').classList.toggle('ready', ok); $('upnote').hidden = !ok;
+  $('picked').textContent = got && ok ? 'Got it. Tap Update the prompt below when you are done.' : ''; $('picked').hidden = !$('picked').textContent;
+}
+$('change').oninput = answered;
+$('out').oninput = () => { grow(); if (cur) { cur.prompt = $('out').value; keep(cur); } };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('out').value); $('copynote').textContent = 'Copied. ' + (cur?.paste ? 'Paste it into a new chat.' : /^Add /.test($('sendtext').textContent) ? 'In ' + cur.tool + ', add your photo, then paste.' : 'Paste it into ' + (cur?.tool || 'your AI') + '.'); }
+  catch { $('out').focus(); $('out').select(); $('copynote').textContent = 'It is selected. Press copy on your keyboard or menu.'; }
+};
+// The photos on the form go along while the same idea is still in the box, or when this prompt has none yet.
+const samePhotos = () => { if (F.kind === cur.kind && F.kind !== 'words' && (F.want.trim() === cur.want || (photos.length && !jobPhotos.get(cur.id)?.length))) jobPhotos.set(cur.id, photos.map(p => p.blob)); };
+// Everything tapped or typed under the prompt goes along, for an update and for a fix.
+const withAnswers = () => {
+  const got = (cur.questions || []).map(q => ({q: q.q, a: answerOf(q)})).filter(x => x.a), asked = new Set(got.map(x => x.q)); samePhotos();
+  return {...cur, answers: [...(cur.answers || []).filter(x => !asked.has(x.q)), ...got], change: $('change').value.trim()};
+};
+$('update').onclick = () => run(withAnswers(), {base: cur});
+const lesson = (verdict, note) => store.set('lessons', [{kind: cur.kind, tool: cur.tool, verdict, note, prompt: cur.prompt.slice(0, 300), id: cur.id}, ...store.get('lessons', []).filter(l => !(l.id === cur.id && l.verdict === verdict && l.note === note))].slice(0, 24));
+$('worked').onclick = () => {
+  const on = cur.verdict !== 'worked'; cur.verdict = on ? 'worked' : ''; keep(cur); $('worked').setAttribute('aria-pressed', String(on));
+  if (on) lesson('worked', cur.want.slice(0, 160)); else store.set('lessons', store.get('lessons', []).filter(l => !(l.id === cur.id && l.verdict === 'worked')));
+  $('learn').textContent = on ? 'Good. It will lean on this one next time.' : '';
+};
+$('missed').onclick = () => { const open = $('missbox').hidden; $('missbox').hidden = !open; $('missed').setAttribute('aria-expanded', String(open)); if (open) $('misstext').focus(); };
+$('misstext').oninput = () => { $('fix').disabled = !!busy || link === 'no' || !$('misstext').value.trim(); };
+$('fix').onclick = () => { const t = $('misstext').value.trim(); if (!t || busy) return; lesson('missed', t.slice(0, 400)); run(withAnswers(), {base: cur, missed: t}); };
+$('again').onclick = () => { const all = store.get('lookups', {}); delete all[noteKey(cur)]; store.set('lookups', all); $('again').textContent = 'Done. The next build looks it up fresh.'; };
+
+/* ---------- earlier prompts ---------- */
+function keep(c) { const {lessons, previous, ...slim} = c; store.set('saved', [slim, ...store.get('saved', []).filter(x => x.id !== c.id)].slice(0, 30)); savedList(); }
+function savedList() {
+  const all = store.get('saved', []); $('savedbox').hidden = !all.length;
+  $('saved').replaceChildren(...all.map(c => mk('div', {className: 'saved'},
+    mk('button', {type: 'button', onclick: () => { cur = c; result(); $('resh').focus({preventScroll: true}); $('resh').scrollIntoView({block: 'start', behavior: 'smooth'}); }}, mk('span', {textContent: c.want, style: 'font-weight:500'}), mk('span', {className: 'small mute', textContent: (c.paste ? 'Message about ' : '') + c.tool + ', ' + new Date(c.at).toLocaleDateString('en-AU', {day: 'numeric', month: 'short'}) + (c.verdict === 'worked' ? ', worked' : '')})),
+    mk('button', {type: 'button', className: 'quiet small', textContent: 'Remove', 'aria-label': 'Remove ' + c.want.slice(0, 60), onclick: () => { store.set('saved', store.get('saved', []).filter(x => x.id !== c.id)); if (cur?.id === c.id) { cur = null; $('res').hidden = true; $('start').hidden = false; goState(); } savedList(); ($('savedbox').hidden ? $('want') : $('savedh')).focus(); }}))));
+}
+
+/* ---------- start ---------- */
+const newJob = () => ({id: Date.now(), kind: F.kind, tool: F.tool[F.kind], want: F.want.trim(), length: F.kind === 'video' ? F.length : '', shape: F.kind === 'words' ? '' : F.shape, own: F.kind !== 'words' && F.own && !caps?.images, answers: [], asked: 0});
+function makePaste() {
+  if (!F.want.trim()) { $('want').focus(); return; }
+  const j = newJob(); j.photos = j.own || (F.kind !== 'words' && photos.length) ? 1 : 0;
+  cur = {...j, paste: true, prompt: PM.brief(j), at: Date.now()}; keep(cur); result(); $('resh').focus({preventScroll: true}); $('resh').scrollIntoView({block: 'start', behavior: 'smooth'});
+}
+$('go').onclick = async () => {
+  if (link === 'waiting') { $('go').disabled = true; $('gonote').textContent = 'Connecting to Claude'; await linked; goState(); }
+  if (link === 'no') return makePaste();
+  const j = newJob(); jobPhotos.set(j.id, F.kind === 'words' ? [] : photos.map(p => p.blob)); run(j);
+};
+$('paste').onclick = makePaste;
+$('ais').replaceChildren(...[['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app'], ['Grok', 'https://grok.com/']].map(([t, u]) => mk('a', {className: 'chip', href: u, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open ' + t, style: 'display:inline-flex;align-items:center;text-decoration:none;color:inherit'})));
+function back() {
+  const no = link === 'no'; document.body.classList.toggle('noclaude', no); $('nohere').hidden = !no;
+  $('backh').textContent = no ? 'Claude is not running here' : 'No Claude? There is a backup';
+  $('backp').textContent = no ? 'If you have a Claude account and someone sent you this page, open the menu on the page’s title and choose Duplicate. Your own copy runs on your own plan. Without Claude, make a message and paste it into any free AI.' : 'This makes one message you can paste into any chat AI. It tells that AI to do the same steps, so a friend without Claude can use it too.';
+  form();
+}
+savedList(); back();
+const linked = (async () => {
+  try { sample = await window.claude?.use('sample') ?? null; caps = sample ? await sample.limits().catch(() => ({})) : null; } catch { sample = null; }
+  link = sample ? 'yes' : 'no'; back(); answered();
+})();
+}
+</script>
+<script>
+/*DROP*/
+</script>
+</body>
+</html>

@@ -1,13 +1,14 @@
 {
   "name": "prompt-mind",
-  "version": "1.0.0",
-  "description": "Type what you want, answer a few questions, get one full prompt for ChatGPT, Claude, Gemini or Grok.",
+  "version": "2.0.0",
+  "description": "Type a rough idea, pick your AI, and get one full prompt to paste in. Free, for words, pictures and video.",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "build": "esbuild src/mind.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=mind.js",
-    "test": "node tests/app.test.js"
+    "build": "node build.cjs",
+    "build:old": "esbuild old/src/mind.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=old/mind.js",
+    "test": "node tests/site.test.js && node old/tests/app.test.js"
   },
   "license": "MIT",
   "type": "commonjs",
