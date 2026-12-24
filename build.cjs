@@ -14,9 +14,14 @@ for (const [mark, file] of [['/*PROMPTS*/', 'prompts.js'], ['/*DROP*/', 'drop.js
 fs.mkdirSync(at('out'), {recursive: true}); fs.writeFileSync(at('out', 'claude-page.html'), page);
 
 swap('Claude is not running here, but you can still use this. It makes a message you paste into any free AI, and that AI writes your prompt.', 'Fill this in to get a message. Paste it into any free AI and that AI writes your prompt.');
+swap('Type a rough idea. Get one full, checked prompt to paste into your AI.', 'Type a rough idea. Get one full prompt for your AI.');
+swap('Which AI will you paste it into?', 'Which AI is the prompt for?');
+swap('Paste this into any chat AI and it does the same steps there.', 'Paste this into any chat AI and it writes your prompt.');
+swap('Your earlier prompts</h2>', 'Your earlier messages</h2>');
 swap("no ? 'Claude is not running here' :", "no ? 'Have a Claude account?' :");
 swap('If you have a Claude account and someone sent you this page, open the menu on the page’s title and choose Duplicate. Your own copy runs on your own plan. Without Claude, make a message and paste it into any free AI.', 'The full version runs inside Claude. It looks things up, then writes and checks the prompt for you. Open it, tap the page’s title, and choose Duplicate. Your own copy runs on your own plan.');
-swap('<button class="line" id="paste" type="button" style="justify-self:start">Make a message for another AI</button>', `<a class="line" id="full" href="${CLAUDE}" target="_blank" rel="noopener noreferrer" style="justify-self:start">Open it in Claude</a><button class="line" id="paste" type="button" hidden>Make a message for another AI</button>`);
+swap('<button class="line" id="paste" type="button" style="justify-self:start">Make a message for another AI</button></div>', `<a class="line" id="full" href="${CLAUDE}" target="_blank" rel="noopener noreferrer" style="justify-self:start">Open it in Claude</a><button class="line" id="paste" type="button" hidden>Make a message for another AI</button></div>
+  <p class="small mute" id="older">Used the older version with your own key? <a href="old/" style="color:#fff;display:inline-block;padding:10px 0">It is still here</a></p>`);
 swap(page.match(/<meta name="claude:search"[^>]*>/)[0], `<meta name="description" content="${ABOUT}">
 <meta property="og:title" content="Prompt Mind">
 <meta property="og:description" content="${ABOUT}">

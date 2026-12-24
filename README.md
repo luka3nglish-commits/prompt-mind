@@ -16,13 +16,13 @@ To use the Claude version, open it, tap the page's title and choose **Duplicate*
 
 ## Your privacy
 
-- The website has no server and no tracking. What you type stays in your browser until you copy the message and paste it somewhere yourself.
+- The website has no tracking, and nothing behind it that collects what you type. That stays in your browser until you copy the message and paste it somewhere yourself.
 - The only other thing it loads is its fonts, from Google Fonts. The page's security policy blocks everything else.
 - Your earlier messages are saved in your own browser. **Remove** deletes one.
 
 ## The older version
 
-The first Prompt Mind, which writes prompts with your own Anthropic API key, is still at **https://luka3nglish-commits.github.io/prompt-mind/old/**. If you saved a key there, it is still in your browser. **Remove key** on that page deletes it.
+The first Prompt Mind, which writes prompts with your own Anthropic API key, is still at **https://luka3nglish-commits.github.io/prompt-mind/old/**. It works differently: what you type there goes, with your key, straight to Anthropic. If you saved a key there, it is still in your browser. **Remove key** on that page deletes it.
 
 ## Change it yourself
 

@@ -24,6 +24,7 @@ let bad = 0;
     await p.goto(URL0); await p.waitForTimeout(1200);
     ok(await p.isVisible('#nohere') && /Paste it into any free AI/.test(await p.innerText('#nohere')), 'says what it does');
     ok(await p.isVisible('#full') && await p.getAttribute('#full', 'href') === 'https://claude.ai/artifact/VN2tEZjDHP5iYHaETmcDq4', 'button to the full version in Claude');
+    ok(await p.isVisible('#older a') && await p.evaluate(() => document.querySelector('#older a').href) === URL0 + 'old/', 'link to the older version');
     ok(!await p.isVisible('#paste') && !await p.isVisible('#start') && !/not running here/i.test(await p.innerText('body')), 'no leftover parts that need Claude');
     ok(await p.isDisabled('#go'), 'the main button waits for an idea'); await p.screenshot({path: path.join(OUT, `${NAME}-${name}-start.png`), fullPage: true});
     for (const [k, idea, need] of [[0, 'a speech for my best friend’s wedding', /wedding/], [1, 'a lighthouse poster', /lighthouse/], [2, 'a dog jumping into a pool', /dog jumping/]]) {
@@ -41,7 +42,7 @@ let bad = 0;
     ok([...hosts].every(x => [new URL(URL0).host, 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(x)), 'only talks to itself and the fonts: ' + [...hosts].join(', '));
     for (const f of ['icon.svg', 'manifest.webmanifest', 'share.png']) ok((await p.request.get(URL0 + f).catch(() => ({ok: () => !LIVE && fs.existsSync(path.join(ROOT, f))}))).ok(), f + ' is there');
     ok(!errs.length, 'no errors ' + errs.join(' | '));
-    errs.length = 0; await p.goto(URL0 + 'old/'); await p.waitForTimeout(500);
+    errs.length = 0; await p.click('#older a'); await p.waitForURL('**/old/'); await p.waitForTimeout(500);
     ok(await p.isVisible('#mindbox') && !await p.isVisible('#nomind'), 'the old version at /old still has their key');
     p.on('dialog', d => d.accept()); await p.click('#keyforget'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !localStorage.getItem('pm-key')) && await p.isVisible('#nomind'), 'and Remove key there still removes it');

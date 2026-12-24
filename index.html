@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q2mKOCfACffuwNS0R+4Y9UelkMtRdK4ct8c+pVLerkU=' 'sha256-8sDDn9+esjLyKImGKkK1d7L3kNTEkAcLVdz5f5Y6MJE=' 'sha256-h63297160cLX16eJrNECe2/XwbTNeHP8asKZOCA2EvQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q2mKOCfACffuwNS0R+4Y9UelkMtRdK4ct8c+pVLerkU=' 'sha256-xz+9vS1reKR8VfJA5Uk8n+wxyhHKD2KFQarBZeab99w=' 'sha256-h63297160cLX16eJrNECe2/XwbTNeHP8asKZOCA2EvQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prompt Mind</title>
 <meta name="description" content="Type a rough idea, pick your AI, and get one full prompt to paste in. Free, for words, pictures and video.">
@@ -337,14 +337,14 @@ body[data-stage=done] .mast>header{width:100%}
 <body>
 <div class="mast">
   <div class="slot slot-mast live-slot" aria-hidden="true"><div class="orb"><canvas></canvas></div></div>
-  <header><h1>Prompt Mind</h1><p class="lead">Type a rough idea. Get one full, checked prompt to paste into your AI.</p></header>
+  <header><h1>Prompt Mind</h1><p class="lead">Type a rough idea. Get one full prompt for your AI.</p></header>
 </div>
 <main class="band">
 <div class="in">
   <p class="small" id="nohere" hidden>Fill this in to get a message. Paste it into any free AI and that AI writes your prompt.</p>
   <div class="seg" id="kinds" role="group" aria-label="What are you making?"></div>
   <div><label class="lab" for="want">What do you want?</label><textarea id="want" rows="5" maxlength="12000"></textarea></div>
-  <div><span class="lab" id="toollab">Which AI will you paste it into?</span><div class="row" id="tools" role="group" aria-labelledby="toollab"></div></div>
+  <div><span class="lab" id="toollab">Which AI is the prompt for?</span><div class="row" id="tools" role="group" aria-labelledby="toollab"></div></div>
   <div id="photobox"><span class="lab">Using your own photo?</span><div class="photos" id="photos"></div><p class="small" id="photohint" style="margin-top:8px"></p></div>
   <div id="lenbox"><span class="lab" id="lenlab">How long is the clip?</span><div class="row" id="lens" role="group" aria-labelledby="lenlab"></div></div>
   <div id="shapebox"><span class="lab" id="shapelab">What shape?</span><div class="row" id="shapes" role="group" aria-labelledby="shapelab"></div></div>
@@ -392,8 +392,9 @@ body[data-stage=done] .mast>header{width:100%}
     </div>
     <div id="pastehelp" class="block" hidden><h3>What to do with it</h3><ol class="dots" style="margin:0;padding-left:20px;display:grid;gap:6px"><li>Tap Copy message.</li><li>Open a free AI below, start a new chat and paste it in.</li><li id="attach">Attach your photo in that chat before you send it.</li><li>Answer its questions. It gives you the finished prompt.</li><li id="lastly"></li></ol><div class="row" id="ais"></div></div>
   </div>
-  <div class="block" id="savedbox" hidden><h2 id="savedh" tabindex="-1">Your earlier prompts</h2><div id="saved"></div></div>
+  <div class="block" id="savedbox" hidden><h2 id="savedh" tabindex="-1">Your earlier messages</h2><div id="saved"></div></div>
   <div class="block" id="backup"><h3 id="backh">No Claude? There is a backup</h3><p id="backp"></p><a class="line" id="full" href="https://claude.ai/artifact/VN2tEZjDHP5iYHaETmcDq4" target="_blank" rel="noopener noreferrer" style="justify-self:start">Open it in Claude</a><button class="line" id="paste" type="button" hidden>Make a message for another AI</button></div>
+  <p class="small mute" id="older">Used the older version with your own key? <a href="old/" style="color:#fff;display:inline-block;padding:10px 0">It is still here</a></p>
 </div>
 </section>
 <script>
@@ -802,7 +803,7 @@ function result() {
   const paste = cur.paste;
   $('start').hidden = true; $('res').hidden = false; $('after').hidden = !!paste; $('pastehelp').hidden = !paste; $('err').hidden = true;
   $('resh').textContent = paste ? 'Your message' : cur.checked ? 'Your prompt for ' + cur.tool : 'Your prompt for ' + cur.tool + ' (not checked yet)';
-  $('goal').textContent = paste ? 'Paste this into any chat AI and it does the same steps there.' : cur.checked ? cur.goal || '' : (cur.why || '') + ' You can still use it.';
+  $('goal').textContent = paste ? 'Paste this into any chat AI and it writes your prompt.' : cur.checked ? cur.goal || '' : (cur.why || '') + ' You can still use it.';
   setOut(cur.prompt); $('copy').textContent = paste ? 'Copy message' : 'Copy prompt'; $('copynote').textContent = cur.cut ? 'Claude ran out of room, so check the end of this one reads properly.' : '';
   $('fixed').hidden = paste || !cur.fixed?.length; $('fixlist').replaceChildren(...(cur.fixed || []).map(t => mk('li', {textContent: t})));
   sendWith(); goState();
