@@ -1,11 +1,18 @@
 {
   "name": "Prompt Mind",
   "short_name": "Prompt Mind",
-  "description": "Type what you want, answer a few questions, get one full prompt for any AI.",
+  "description": "Type a rough idea and get one full prompt to paste into any AI.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#07130d",
-  "theme_color": "#07130d",
-  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+  "background_color": "#1440ff",
+  "theme_color": "#1440ff",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
